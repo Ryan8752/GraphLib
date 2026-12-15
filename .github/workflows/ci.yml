@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -C Release
+
+  sanitizers:
+    name: ubuntu-latest ASan/UBSan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build-sanitize -DCMAKE_BUILD_TYPE=Debug -DENABLE_SANITIZERS=ON
+
+      - name: Build
+        run: cmake --build build-sanitize --parallel
+
+      - name: Test
+        run: ctest --test-dir build-sanitize --output-on-failure
+
+  linux-scripts:
+    name: ubuntu-latest scripts
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 直接执行仓库脚本，顺便验证 scripts/*.sh 的可执行位与跨平台换行约定。
+      - name: run_tests.sh
+        run: ./scripts/run_tests.sh
+
+      - name: build_gpp.sh
+        run: ./scripts/build_gpp.sh
+
+      - name: run_examples.sh
+        run: ./scripts/run_examples.sh
+
+      - name: oj_diff_check.py
+        run: python3 examples/oj/oj_diff_check.py --cases 120
+
+  windows-scripts:
+    name: windows-latest PowerShell scripts
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 直接执行仓库的 Windows 一键脚本（Windows PowerShell 5.1），
+      # 验证 .ps1 的编码、换行与脚本逻辑在干净环境中可复现。
+      - name: run_tests.ps1
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_tests.ps1
+
+      - name: run_examples.ps1
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_examples.ps1

@@ -1,0 +1,16 @@
+# 跨平台换行约定：文本文件统一以 LF 入库，避免 Windows 开发/提交后污染 Linux/macOS 脚本。
+# Windows 专属脚本在检出时保留 CRLF，方便 PowerShell 5.1 直接执行。
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制文件不做换行转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.exe binary
+*.obj binary
